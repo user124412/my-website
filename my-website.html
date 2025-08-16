@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Checkup - Kidney Stone Risk Assessment</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .title {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+            color: #1e40af;
+            text-align: center;
+        }
+
+        .card {
+            background: white;
+            width: 100%;
+            max-width: 28rem;
+            border-radius: 1rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            padding: 2rem;
+        }
+
+        .progress-container {
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 0.5rem;
+            background-color: #e5e7eb;
+            border-radius: 0.25rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: #3b82f6;
+            border-radius: 0.25rem;
+            transition: width 0.3s ease;
+        }
+
+        .question {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #374151;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.3s ease forwards;
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 0.5rem;
+        }
+
+        .option-button {
+            width: 100%;
+            padding: 1.5rem;
+            font-size: 1.125rem;
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-button:hover {
+            background-color: #2563eb;
+            transform: translateY(-2px);
+        }
+
+        .option-button:active {
+            transform: translateY(0);
+        }
+
+        .result-container {
+            text-align: center;
+        }
+
+        .result-title {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            color: #374151;
+        }
+
+        .risk-text {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .risk-low {
+            color: #059669;
+        }
+
+        .risk-moderate {
+            color: #d97706;
+        }
+
+        .risk-high {
+            color: #dc2626;
+        }
+
+        .restart-button {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1.125rem;
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .restart-button:hover {
+            background-color: #2563eb;
+        }
+
+        .disclaimer {
+            margin-top: 2rem;
+            padding: 1rem;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 0.5rem;
+            text-align: center;
+            font-size: 0.875rem;
+            color: #6b7280;
+            max-width: 28rem;
+        }
+
+        @media (max-width: 640px) {
+            .title {
+                font-size: 2rem;
+            }
+            
+            .card {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1 class="title">Smart Checkup</h1>
+    
+    <div class="card">
+        <div id="questionSection">
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <h2 id="questionText" class="question"></h2>
+            
+            <div id="optionsGrid" class="options-grid"></div>
+        </div>
+        
+        <div id="resultSection" class="result-container" style="display: none;">
+            <h2 class="result-title">Risk Assessment Result</h2>
+            <p id="riskResult" class="risk-text"></p>
+            <button class="restart-button" onclick="restart()">Restart Assessment</button>
+        </div>
+    </div>
+
+    <div class="disclaimer">
+        <strong>Disclaimer:</strong> This tool is for informational purposes only and should not replace professional medical advice. Please consult a healthcare provider for proper diagnosis and treatment.
+    </div>
+
+    <script>
+        const questions = [
+            { id: 1, text: "Where is your pain located?", options: ["Side", "Back", "Lower abdomen", "Other"] },
+            { id: 2, text: "How intense is your pain?", options: ["Mild", "Moderate", "Severe"] },
+            { id: 3, text: "Any changes in urination?", options: ["Normal", "Frequent", "Painful", "Blood present"] },
+            { id: 4, text: "Do you have nausea or vomiting?", options: ["No", "Yes"] },
+        ];
+
+        let step = 0;
+        let answers = {};
+        let risk = null;
+
+        function updateProgress() {
+            const progress = (step / questions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        function displayQuestion() {
+            const questionText = document.getElementById('questionText');
+            const optionsGrid = document.getElementById('optionsGrid');
+            
+            // Reset animation
+            questionText.style.animation = 'none';
+            questionText.offsetHeight; // Trigger reflow
+            questionText.style.animation = 'fadeInUp 0.3s ease forwards';
+            
+            questionText.textContent = questions[step].text;
+            
+            optionsGrid.innerHTML = '';
+            questions[step].options.forEach(option => {
+                const button = document.createElement('button');
+                button.className = 'option-button';
+                button.textContent = option;
+                button.onclick = () => handleAnswer(option);
+                optionsGrid.appendChild(button);
+            });
+            
+            updateProgress();
+        }
+
+        function handleAnswer(answer) {
+            answers[questions[step].id] = answer;
+            
+            if (step < questions.length - 1) {
+                step++;
+                displayQuestion();
+            } else {
+                calculateRisk();
+            }
+        }
+
+        function calculateRisk() {
+            let score = 0;
+            
+            if (answers[2] === "Severe") score += 2;
+            if (answers[3] === "Painful" || answers[3] === "Blood present") score += 2;
+            if (answers[4] === "Yes") score += 1;
+            
+            if (score <= 1) risk = "Low";
+            else if (score === 2) risk = "Moderate";
+            else risk = "High";
+            
+            showResult();
+        }
+
+        function showResult() {
+            document.getElementById('questionSection').style.display = 'none';
+            document.getElementById('resultSection').style.display = 'block';
+            
+            const riskResult = document.getElementById('riskResult');
+            riskResult.textContent = `${risk} likelihood of kidney stones`;
+            
+            // Apply color based on risk level
+            riskResult.className = 'risk-text';
+            if (risk === "Low") {
+                riskResult.classList.add('risk-low');
+            } else if (risk === "Moderate") {
+                riskResult.classList.add('risk-moderate');
+            } else {
+                riskResult.classList.add('risk-high');
+            }
+        }
+
+        function restart() {
+            step = 0;
+            answers = {};
+            risk = null;
+            
+            document.getElementById('questionSection').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+            
+            displayQuestion();
+        }
+
+        // Initialize the app
+        displayQuestion();
+    </script>
+</body>
+</html>
